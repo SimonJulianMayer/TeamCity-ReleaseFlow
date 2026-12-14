@@ -108,8 +108,8 @@ Assert-Contains $baseRevision $pr.head.sha
 Assert-Contains $revision (Get-GitHub "git/ref/heads/$productionBranch").object.sha
 
 if ($null -eq $pr.head.repo -or $pr.head.repo.full_name -ne $repositoryName -or
-    $pr.head.ref -notmatch ('^' + [regex]::Escape($hotfixBranchPrefix) + '.+') -or $pr.title -notmatch '^hotfix: \S.+$') {
-    throw 'Use a same-repository hotfix/* branch and PR title hotfix: <description>.'
+    $pr.head.ref -notmatch ('^' + [regex]::Escape($hotfixBranchPrefix) + '.+') -or $pr.title -notmatch '^hotfix(?:\([^()\s][^()\r\n]*\))?: \S.+$') {
+    throw 'Use a same-repository hotfix/* branch and start the PR title with hotfix: or hotfix(<scope>): followed by a description or issue ID.'
 }
 
 # The previous production commit, not a mutable Latest label, determines the patch.
@@ -142,10 +142,12 @@ if ($baseHeadings.Count -ne 1) { throw 'Expected exactly one release base headin
 $rest = $notes.Substring($baseHeadings[0].Index + $baseHeadings[0].Length)
 $nextBase = [regex]::Match($rest, '(?m)^## ')
 $section = if ($nextBase.Success) { $rest.Substring(0, $nextBase.Index) } else { $rest }
-$hotfixPattern = '(?m)^### Hotfix ' + [regex]::Escape($version) + ' \((?<date>\d{4}-\d{2}-\d{2})\)[ \t]*\r?$'
+$hotfixPattern = '(?m)^### Hotfix ' + [regex]::Escape($version) + '(?: \((?<date>\d{4}-\d{2}-\d{2})\))?[ \t]*\r?$'
 $hotfixHeadings = [regex]::Matches($section, $hotfixPattern)
-if ($hotfixHeadings.Count -ne 1) { throw "Expected one heading: ### Hotfix $version (YYYY-MM-DD) under ## $($previous.Base)" }
-$null = [DateOnly]::ParseExact($hotfixHeadings[0].Groups['date'].Value, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
+if ($hotfixHeadings.Count -ne 1) { throw "Expected one heading: ### Hotfix $version under ## $($previous.Base)" }
+if ($hotfixHeadings[0].Groups['date'].Success) {
+    $null = [DateOnly]::ParseExact($hotfixHeadings[0].Groups['date'].Value, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
+}
 $body = $section.Substring($hotfixHeadings[0].Index + $hotfixHeadings[0].Length)
 $nextSection = [regex]::Match($body, '(?m)^#{2,3} ')
 if ($nextSection.Success) { $body = $body.Substring(0, $nextSection.Index) }

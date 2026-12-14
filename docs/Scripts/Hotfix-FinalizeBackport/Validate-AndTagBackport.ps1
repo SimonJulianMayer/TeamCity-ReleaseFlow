@@ -107,10 +107,12 @@ if ($baseHeadings.Count -ne 1) { throw 'Expected one target release-notes sectio
 $section = $notes.Substring($baseHeadings[0].Index + $baseHeadings[0].Length)
 $next = [regex]::Match($section, '(?m)^## ')
 if ($next.Success) { $section = $section.Substring(0, $next.Index) }
-$pattern = '(?m)^### Hotfix ' + [regex]::Escape($version) + ' \((?<date>\d{4}-\d{2}-\d{2})\)[ \t]*\r?$'
+$pattern = '(?m)^### Hotfix ' + [regex]::Escape($version) + '(?: \((?<date>\d{4}-\d{2}-\d{2})\))?[ \t]*\r?$'
 $headings = [regex]::Matches($section, $pattern)
 if ($headings.Count -ne 1) { throw 'Expected one new matching backport hotfix-notes subsection.' }
-$null = [DateOnly]::ParseExact($headings[0].Groups['date'].Value, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
+if ($headings[0].Groups['date'].Success) {
+    $null = [DateOnly]::ParseExact($headings[0].Groups['date'].Value, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
+}
 $body = $section.Substring($headings[0].Index + $headings[0].Length)
 $next = [regex]::Match($body, '(?m)^#{2,3} ')
 if ($next.Success) { $body = $body.Substring(0, $next.Index) }

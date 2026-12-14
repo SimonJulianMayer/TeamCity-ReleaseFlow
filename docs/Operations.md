@@ -34,7 +34,7 @@ Increment the fourth version number. For example, if `main` is tagged `v2026.12.
 ```markdown
 ## 2026.12.0
 
-### Hotfix 2026.12.0.1 (2026-12-05)
+### Hotfix 2026.12.0.1
 
 #### Bug Fixes
 
@@ -45,11 +45,11 @@ Increment the fourth version number. For example, if `main` is tagged `v2026.12.
 - Added a preview for imported files.
 ```
 
-Use a valid date in `YYYY-MM-DD` format and at least one unindented change bullet. Use `####` for headings within a patch. A `###` heading starts a separate section.
+Add at least one unindented change bullet. The heading can optionally include a date in parentheses in `YYYY-MM-DD` format. Use `####` for headings within a patch. A `###` heading starts a separate section.
 
 ### Review and merge
 
-1. Commit the fix and release notes together. Push the branch and open a PR into `main`, for example `hotfix: Prevent crashes when opening empty files`.
+1. Commit the fix and release notes together. Push the branch and open a PR into `main`, using `hotfix: <description>` or a scoped title such as `hotfix(import): Prevent crashes when opening empty files`. An issue ID can serve as the description, for example `hotfix(translation): APP-8`.
 2. If [backports](#backport-a-hotfix) are enabled, select the older versions **before merging**. Use `[]` for a fix that applies only to current production.
 3. Mark the PR **Ready for review**. Check the patch number reported by **Release - Validate** and wait for all required checks. If `main` advances, update your branch and recheck the patch number and notes.
 4. Select **Create a merge commit**. Verify that **Hotfix - Finalize** tags the merge on `main` and opens a merge-back PR into `dev`. Check the packages from **Publish**.
@@ -110,7 +110,7 @@ git fetch origin --tags
 git switch --create resolve-backport origin/hotfix-sync/2026.12.0.1-to-2026.11.1.1
 git cherry-pick --no-commit -m 1 <original-main-hotfix-merge-sha>
 # Resolve code conflicts. Restore/adapt the old line's notes, preserving its history.
-# Add ### Hotfix 2026.11.1.1 (YYYY-MM-DD) beneath ## 2026.11.1.
+# Add ### Hotfix 2026.11.1.1 beneath ## 2026.11.1.
 git add <resolved-files>
 git commit -m "hotfix: Backport 2026.12.0.1 to 2026.11.1.1" \
   -m "Hotfix-Commit: <original-main-hotfix-merge-sha>" \

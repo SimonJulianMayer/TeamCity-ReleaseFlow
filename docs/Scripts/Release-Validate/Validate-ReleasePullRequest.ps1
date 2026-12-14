@@ -195,8 +195,8 @@ function Test-ReleasePullRequest {
 
 function Test-HotfixPullRequest {
     param($pullRequest)
-    if ($pullRequest.head.ref -cnotmatch ('^' + [regex]::Escape($hotfixBranchPrefix) + '.+') -or $pullRequest.title -cnotmatch '^hotfix: \S.+$') {
-        throw 'Use a hotfix/* source branch and PR title hotfix: <description>.'
+    if ($pullRequest.head.ref -cnotmatch ('^' + [regex]::Escape($hotfixBranchPrefix) + '.+') -or $pullRequest.title -cnotmatch '^hotfix(?:\([^()\s][^()\r\n]*\))?: \S.+$') {
+        throw 'Use a hotfix/* source branch and start the PR title with hotfix: or hotfix(<scope>): followed by a description or issue ID.'
     }
     $baseRevision = (Invoke-GitHub -Path "git/ref/heads/$productionBranch").object.sha
     $notesRevision = $revision
@@ -231,10 +231,12 @@ function Test-HotfixPullRequest {
     $rest = $notes.Substring($baseHeadings[0].Index + $baseHeadings[0].Length)
     $nextBase = [regex]::Match($rest, '(?m)^## ')
     $section = if ($nextBase.Success) { $rest.Substring(0, $nextBase.Index) } else { $rest }
-    $hotfixPattern = '(?m)^### Hotfix ' + [regex]::Escape($version) + ' \((?<date>\d{4}-\d{2}-\d{2})\)[ \t]*\r?$'
+    $hotfixPattern = '(?m)^### Hotfix ' + [regex]::Escape($version) + '(?: \((?<date>\d{4}-\d{2}-\d{2})\))?[ \t]*\r?$'
     $hotfixHeadings = [regex]::Matches($section, $hotfixPattern)
-    if ($hotfixHeadings.Count -ne 1) { throw "Expected one heading: ### Hotfix $version (YYYY-MM-DD) under ## $($previous.Base)" }
-    $null = [DateOnly]::ParseExact($hotfixHeadings[0].Groups['date'].Value, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
+    if ($hotfixHeadings.Count -ne 1) { throw "Expected one heading: ### Hotfix $version under ## $($previous.Base)" }
+    if ($hotfixHeadings[0].Groups['date'].Success) {
+        $null = [DateOnly]::ParseExact($hotfixHeadings[0].Groups['date'].Value, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
+    }
     $body = $section.Substring($hotfixHeadings[0].Index + $hotfixHeadings[0].Length)
     $nextSection = [regex]::Match($body, '(?m)^#{2,3} ')
     if ($nextSection.Success) { $body = $body.Substring(0, $nextSection.Index) }

@@ -117,7 +117,7 @@ flowchart TD
     Helper --> Dev["Integrate current dev, then checked PR into dev"]
 ```
 
-Hotfix PR title: `hotfix: <description>`. Finalization derives the next patch from the production tag on the merge's first parent. Process production merges sequentially; if main advances while a PR is open, update the hotfix branch and rerun its checks.
+Start the PR title with `hotfix: ` or `hotfix(<scope>): `, followed by a description or issue ID. Finalization derives the next patch from the production tag on the merge's first parent. Process production merges sequentially; if main advances while a PR is open, update the hotfix branch and rerun its checks.
 
 For an upcoming, unreleased `release/<three-part-version>`, integrate any needed hotfix correction through a reviewed fix PR into that release branch. Its merge follows the normal next-RC process for that upcoming release.
 

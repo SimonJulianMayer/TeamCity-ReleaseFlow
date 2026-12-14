@@ -263,12 +263,14 @@ if ([string]::IsNullOrWhiteSpace($releaseSection)) {
 # A production patch publishes only its own subsection; initial .0 releases retain the full base section.
 $patchNumber = [long]::Parse($version.Split('.')[-1])
 if ($patchNumber -gt 0 -and $hotfixNotesEnabled) {
-    $hotfixPattern = '(?m)^### Hotfix ' + [regex]::Escape($version) + ' \((?<date>\d{4}-\d{2}-\d{2})\)[ \t]*\r?$'
+    $hotfixPattern = '(?m)^### Hotfix ' + [regex]::Escape($version) + '(?: \((?<date>\d{4}-\d{2}-\d{2})\))?[ \t]*\r?$'
     $hotfixHeadings = [regex]::Matches($releaseSection, $hotfixPattern)
     if ($hotfixHeadings.Count -ne 1) {
         throw "Expected exactly one hotfix subsection for $version."
     }
-    $null = [DateOnly]::ParseExact($hotfixHeadings[0].Groups['date'].Value, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
+    if ($hotfixHeadings[0].Groups['date'].Success) {
+        $null = [DateOnly]::ParseExact($hotfixHeadings[0].Groups['date'].Value, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
+    }
     $hotfixHeading = $hotfixHeadings[0]
     $hotfixBody = $releaseSection.Substring($hotfixHeading.Index + $hotfixHeading.Length)
     $nextSubsection = [regex]::Match($hotfixBody, '(?m)^#{2,3} ')

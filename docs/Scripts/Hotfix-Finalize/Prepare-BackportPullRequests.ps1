@@ -112,14 +112,16 @@ function Get-HotfixSection([string]$Notes, [string]$Base, [string]$Version) {
     $section = $Notes.Substring($headings[0].Index + $headings[0].Length)
     $next = [regex]::Match($section, '(?m)^## ')
     if ($next.Success) { $section = $section.Substring(0, $next.Index) }
-    $hotfix = [regex]::Matches($section, '(?m)^### Hotfix ' + [regex]::Escape($Version) + ' \((?<date>\d{4}-\d{2}-\d{2})\)[ \t]*\r?$')
+    $hotfix = [regex]::Matches($section, '(?m)^### Hotfix ' + [regex]::Escape($Version) + '(?: \((?<date>\d{4}-\d{2}-\d{2})\))?[ \t]*\r?$')
     if ($hotfix.Count -ne 1) { throw "Expected one hotfix notes section for $Version." }
-    $null = [DateOnly]::ParseExact($hotfix[0].Groups['date'].Value, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
+    if ($hotfix[0].Groups['date'].Success) {
+        $null = [DateOnly]::ParseExact($hotfix[0].Groups['date'].Value, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
+    }
     $body = $section.Substring($hotfix[0].Index + $hotfix[0].Length)
     $next = [regex]::Match($body, '(?m)^#{2,3} ')
     if ($next.Success) { $body = $body.Substring(0, $next.Index) }
     if ($body -notmatch '(?m)^[-*] \S') { throw 'Hotfix notes must contain change bullets.' }
-    @{ Body = $body.Trim(); Date = $hotfix[0].Groups['date'].Value }
+    return $body.Trim()
 }
 $PSNativeCommandUseErrorActionPreference = $false
 function Invoke-Git([string[]]$Arguments) {
@@ -236,10 +238,10 @@ try {
             if ([regex]::IsMatch($targetNotes, '(?m)^## ' + [regex]::Escape($placeholder) + '[ \t]*\r?$')) { throw 'Published target notes contain a development placeholder.' }
             $headings = [regex]::Matches($targetNotes, '(?m)^## ' + [regex]::Escape($base) + '[ \t]*(?=\r?$)')
             if ($headings.Count -ne 1) { throw 'Expected one target release-notes heading.' }
-            if ([regex]::IsMatch($targetNotes, '(?m)^### Hotfix ' + [regex]::Escape($targetVersion) + ' ')) { throw 'Target hotfix notes already exist.' }
+            if ([regex]::IsMatch($targetNotes, '(?m)^### Hotfix ' + [regex]::Escape($targetVersion) + '(?=[ \t]|\r?$)')) { throw 'Target hotfix notes already exist.' }
             $newline = if ($targetNotes.Contains("`r`n")) { "`r`n" } else { "`n" }
-            $body = $sourceNotes.Body.Replace("`r`n", "`n").Replace("`n", $newline)
-            $addition = "$newline$newline### Hotfix $targetVersion ($($sourceNotes.Date))$newline$newline$body"
+            $body = $sourceNotes.Replace("`r`n", "`n").Replace("`n", $newline)
+            $addition = "$newline$newline### Hotfix $targetVersion$newline$newline$body"
             $updated = $targetNotes.Insert($headings[0].Index + $headings[0].Length, $addition)
             [IO.File]::WriteAllText($targetNotesFile, $updated, [Text.UTF8Encoding]::new($false))
             $null = Invoke-Git @('add', '--', $notesPath)

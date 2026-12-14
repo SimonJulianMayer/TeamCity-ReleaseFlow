@@ -105,10 +105,10 @@ Every PR must be open, Ready for review, from example-org/example-app, targeting
 | Source branch | Required validation |
 | --- | --- |
 | `release/YYYY.M.N` | Exact release title; exactly one highest-numbered lightweight RC tag on the PR head; candidate already in dev; one nonempty section for the release and no unreleased heading |
-| `hotfix/*` | Hotfix title; current production main contained in PR head; exactly one production tag on main; next patch unoccupied; one new matching hotfix subsection with a valid date and change bullets; finalized release notes |
+| `hotfix/*` | Hotfix title; current production main contained in PR head; exactly one production tag on main; next patch unoccupied; one new matching hotfix subsection with at least one change bullet; finalized release notes |
 | Any other source | Fail: production PRs must originate from release/* or hotfix/* |
 
-For hotfixes, the next patch derives from the production tag on current main. Require a new matching hotfix subsection with a valid date and change bullets. The script compares it with the previous production notes and checks that main stays stable during validation.
+Start the hotfix PR title with `hotfix: ` or `hotfix(<scope>): `, followed by a description or issue ID. The next patch derives from the production tag on current main. Require a new matching hotfix subsection with at least one change bullet. The script compares it with the previous production notes and checks that main stays stable during validation.
 
 See the [hotfix release notes example](../Operations.md#update-the-release-notes).
 
