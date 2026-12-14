@@ -75,10 +75,25 @@ In **Tests - All**, add a snapshot dependency on each test build.
 | Do not run new build if there is a suitable one | Enabled |
 | Only use successful builds | Enabled |
 | Run build on the same agent | Disabled |
-| On failed dependency | Cancel build |
-| On failed to start/canceled dependency | Cancel build |
+| On failed dependency | Run build, but add problem |
+| On failed to start/canceled dependency | Run build, but add problem |
+
+These options determine how **Tests - All** reports a dependency problem after any retries finish. Use **Run build, but add problem** for a **Failed** result or **Cancel build** for a **Canceled** result.
 
 See the [dependency diagram](../Build-Chain.md#build-dependencies) for the full chain.
+
+### Optional build retry
+
+Open **Tests - All → Settings → Dependencies → Retry Settings** below the snapshot dependency list. Configure this once for the composite build and select **Save**.
+
+| Setting | Example value |
+| --- | --- |
+| Use custom retry settings | Selected |
+| Number of retry attempts | `2` |
+
+If `TestsA` passes and `TestsB` fails, TeamCity keeps the successful `TestsA` result and retries the entire `TestsB` build up to twice. **Tests - All** waits in the same chain. A successful retry lets the chain proceed. If the failure persists, TeamCity applies the dependency failure settings above.
+
+[Dependency retries](https://www.jetbrains.com/help/teamcity/run-build-chains.html#Re-run+failed+chain+builds) can also cover indirect dependencies that inherit these settings. A test runner's own retries happen inside each test build.
 
 ## Build Features
 
