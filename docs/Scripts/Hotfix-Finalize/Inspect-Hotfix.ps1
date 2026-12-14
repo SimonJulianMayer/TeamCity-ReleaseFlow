@@ -53,7 +53,8 @@ $headers = @{
     'X-GitHub-Api-Version' = '%github.apiVersion%'
 }
 function Get-GitHub([string]$Path) {
-    Invoke-RestMethod -Uri "$api/$Path" -Headers $headers -Method Get
+    # Emit each GitHub result separately so empty lists produce no pipeline output.
+    foreach ($record in (Invoke-RestMethod -Uri "$api/$Path" -Headers $headers -Method Get)) { $record }
 }
 function Get-OptionalRef([string]$Name) {
     try { Get-GitHub "git/ref/tags/$Name" }

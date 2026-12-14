@@ -48,7 +48,8 @@ $headers = @{
 function Invoke-GitHub {
     param([string]$Path)
     # The validator performs GET requests only. Commit Status Publisher reports the result.
-    Invoke-RestMethod -Uri "$repositoryApi/$Path" -Headers $headers -Method Get
+    # Emit each GitHub result separately so empty lists produce no pipeline output.
+    foreach ($record in (Invoke-RestMethod -Uri "$repositoryApi/$Path" -Headers $headers -Method Get)) { $record }
 }
 function Assert-PullRequest {
     param($PullRequest)

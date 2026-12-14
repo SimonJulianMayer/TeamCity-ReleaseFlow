@@ -65,7 +65,8 @@ $githubHeaders = @{
 function Invoke-GitHub {
     param([string]$Path)
 
-    Invoke-RestMethod -Uri "$repositoryApi/$Path" -Headers $githubHeaders -Method Get
+    # Emit one record per PR so empty pages have zero items.
+    foreach ($record in (Invoke-RestMethod -Uri "$repositoryApi/$Path" -Headers $githubHeaders -Method Get)) { $record }
 }
 
 $releaseVersionPattern = '[1-9]\d{3}\.(?:[1-9]|1[0-2])\.(?:0|[1-9]\d*)'

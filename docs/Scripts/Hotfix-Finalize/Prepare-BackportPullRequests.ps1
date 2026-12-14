@@ -67,7 +67,8 @@ function Invoke-GitHub([string]$Path, [string]$Method = 'Get', [hashtable]$Body)
         $request.Body = [Text.Encoding]::UTF8.GetBytes(($Body | ConvertTo-Json -Depth 10))
         $request.ContentType = 'application/json; charset=utf-8'
     }
-    Invoke-RestMethod @request
+    # Emit each GitHub result separately so empty lists produce no pipeline output.
+    foreach ($record in (Invoke-RestMethod @request)) { $record }
 }
 function Get-BackportCommitter {
     $body = @{ query = 'query BackportCommitter { viewer { login databaseId } }' } | ConvertTo-Json -Compress
@@ -187,10 +188,10 @@ try {
             $helper = "$helperPrefix$sourceVersion-to-$targetVersion"
         }
         $targetBranch = "$releasePrefix$targetVersion"
-        $otherReservations = @(Invoke-GitHub ('git/matching-refs/heads/' + $helperPrefix)) | Where-Object {
+        $otherReservations = @(Invoke-GitHub ('git/matching-refs/heads/' + $helperPrefix) | Where-Object {
             $_.ref.EndsWith('-to-' + $targetVersion, [StringComparison]::Ordinal) -and $_.ref -ne "refs/heads/$helper"
-        }
-        if (@($otherReservations).Count -gt 0) { throw "Another source hotfix already reserved $targetVersion. Finish that backport first." }
+        })
+        if ($otherReservations.Count -gt 0) { throw "Another source hotfix already reserved $targetVersion. Finish that backport first." }
         $baseTag = 'v' + $base + '.' + ([long]::Parse($targetVersion.Split('.')[-1]) - 1)
         $existingTag = Get-OptionalRef "tags/v$targetVersion"
         if ($null -ne $existingTag) {
@@ -254,9 +255,9 @@ try {
         }
         $encodedHead = [Uri]::EscapeDataString("${owner}:$helper")
         $encodedBase = [Uri]::EscapeDataString($targetBranch)
-        $prs = @(Invoke-GitHub "pulls?state=all&head=$encodedHead&base=$encodedBase&per_page=100") | Where-Object { $null -ne $_ }
-        if (@($prs).Count -gt 1) { throw 'Multiple backport PRs found.' }
-        if (@($prs).Count -eq 1) {
+        $prs = @(Invoke-GitHub "pulls?state=all&head=$encodedHead&base=$encodedBase&per_page=100" | Where-Object { $null -ne $_ })
+        if ($prs.Count -gt 1) { throw 'Multiple backport PRs found.' }
+        if ($prs.Count -eq 1) {
             if ($prs[0].state -eq 'closed' -and $null -eq $prs[0].merged_at) { throw 'Existing backport PR was closed without merging. Review or reopen it.' }
             Write-Host "Existing backport PR: $($prs[0].html_url)"
         }

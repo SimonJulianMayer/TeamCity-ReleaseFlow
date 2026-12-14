@@ -133,7 +133,8 @@ function Invoke-GitHub {
         $request.ContentType = 'application/json; charset=utf-8'
     }
 
-    Invoke-RestMethod @request
+    # Emit one record per PR so empty pages have zero items.
+    foreach ($record in (Invoke-RestMethod @request)) { $record }
 }
 
 # Identify the initial candidate merge-back that introduced this commit.

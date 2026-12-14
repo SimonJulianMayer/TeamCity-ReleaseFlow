@@ -81,7 +81,8 @@ function Invoke-GitHub {
         $request.ContentType = 'application/json; charset=utf-8'
     }
 
-    Invoke-RestMethod @request
+    # Emit one object per result so an empty PR list produces no pipeline output.
+    foreach ($item in (Invoke-RestMethod @request)) { $item }
 }
 
 function Get-GitHubRef {

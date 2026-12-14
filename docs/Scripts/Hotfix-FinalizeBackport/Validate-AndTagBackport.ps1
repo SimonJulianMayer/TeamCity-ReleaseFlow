@@ -44,7 +44,8 @@ $headers = @{
 function Invoke-GitHub([string]$Path, [string]$Method = 'Get', [hashtable]$Body) {
     $request = @{ Uri = "$api/$Path"; Headers = $headers; Method = $Method }
     if ($null -ne $Body) { $request.Body = [Text.Encoding]::UTF8.GetBytes(($Body | ConvertTo-Json -Depth 10)); $request.ContentType = 'application/json; charset=utf-8' }
-    Invoke-RestMethod @request
+    # Emit each GitHub result separately so empty lists produce no pipeline output.
+    foreach ($record in (Invoke-RestMethod @request)) { $record }
 }
 function Get-OptionalTag([string]$Name) {
     try { Invoke-GitHub "git/ref/tags/$Name" }
@@ -61,10 +62,10 @@ function Read-Notes([string]$Sha) {
 $associated = @()
 $page = 1
 do {
-    $items = @(Invoke-GitHub "commits/$revision/pulls?per_page=100&page=$page") | Where-Object { $null -ne $_ }
-    $associated += @($items)
+    $items = @(Invoke-GitHub "commits/$revision/pulls?per_page=100&page=$page" | Where-Object { $null -ne $_ })
+    $associated += $items
     $page++
-} while (@($items).Count -eq 100)
+} while ($items.Count -eq 100)
 $matching = @($associated | Where-Object { $null -ne $_.merged_at -and $_.merge_commit_sha -eq $revision -and $_.base.ref -eq $branch })
 if ($matching.Count -eq 0) { Write-Host 'Not a merged backport PR. No production tag created.'; exit 0 }
 if ($matching.Count -ne 1) { throw 'Multiple matching merged backport PRs.' }
