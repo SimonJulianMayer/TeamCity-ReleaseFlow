@@ -40,7 +40,7 @@ flowchart TD
 
 Scope implements optional path-based test skipping using `tests.skipPaths`. Every changed path must match the configured list of files or directories. When `tests.run.required` is `false`, the test builds skip the configured steps and still report their results. Tags and personal builds require tests.
 
-**Tests - All** combines the results of your test builds. They can run in parallel when compatible agents are available.
+**Tests - All** combines the results of your test builds. They can run in parallel when compatible agents are available. When a new run reaches the [per-PR limit on Tests - All](Build-Configurations/Tests-All.md#cancel-older-pr-builds), TeamCity cancels the older test chain for that PR.
 
 Starting Publish requests its test dependencies. Starting Distribute normally can request dependencies if no suitable builds are available. To distribute a specific completed build, use **Promote** on that Publish build; see [Operations](Operations.md#redistribute-existing-packages).
 

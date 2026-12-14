@@ -5,6 +5,7 @@
 | Feature | Configuration | Verification |
 | --- | --- | --- |
 | Application tests | Tests - All | All configured suites run for application changes and release tags |
+| [Overlapping PR builds](Build-Configurations/Tests-All.md#cancel-older-pr-builds) | Tests - All | When a new build reaches the per-PR limit, TeamCity cancels the older test chain for that PR |
 | Optional path-based test skipping | Tests - Determine Scope | PRs confined to configured skip paths skip test execution; classification failures run tests |
 | Optional initial release preparation | Release - Prepare | Release notes, rc.1 tag, main PR, and dev merge-back match the selected release |
 | Optional subsequent candidates | Release - Prepare Candidate | Each qualifying fix merge receives the next RC and one merge-back PR |

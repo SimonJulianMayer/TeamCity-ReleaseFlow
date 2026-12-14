@@ -53,6 +53,18 @@ Add this feature to each test build. Use the same status names in [GitHub rules]
 | Build configuration type | Composite |
 | Allow personal builds | Enabled — optional feature |
 
+### Cancel older PR builds
+
+Open **Tests - All → Settings → General → Show advanced options → Running builds limit**. Enter these settings once on the composite build and select **Save**.
+
+| Setting | Value |
+| --- | --- |
+| Maximum concurrent builds for this build configuration | `0` |
+| Branch specific rules | `pull/*:1` |
+| If the limit is reached | The oldest running build is canceled |
+
+When another build for `pull/42` reaches the limit, TeamCity cancels the oldest running **Tests - All** build for that PR. Stopping the composite build stops its chain, including running and queued dependencies. The limit also applies to reruns of the same commit. Other PRs have separate limits, and release tags use the unlimited default.
+
 ## Dependencies
 
 In **Tests - All**, add a snapshot dependency on each test build.
@@ -95,6 +107,8 @@ Apply the following **Pull Requests** settings to **Tests - All** and each test 
 
 ## Triggers
 
+### VCS Trigger
+
 Add the VCS trigger only to **Tests - All**.
 
 **Branch filter**
@@ -109,6 +123,8 @@ Add the VCS trigger only to **Tests - All**.
 | Quiet period | 60 seconds |
 | Trigger a build on each check-in | Disabled |
 | Queued build can be replaced with a more recent build | Enabled |
+
+The VCS trigger can replace builds still in the queue. The [running builds limit](#cancel-older-pr-builds) on **Tests - All** controls cancellation once a chain starts.
 
 ## Verification
 
